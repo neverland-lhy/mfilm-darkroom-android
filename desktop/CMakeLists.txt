@@ -56,7 +56,7 @@ endif()
 
 find_package(Threads REQUIRED)
 find_package(ZLIB REQUIRED)
-target_link_libraries(mfilm_engine PUBLIC Threads::Threads ZLIB::ZLIB)
+target_link_libraries(mfilm_engine PUBLIC Threads::Threads)
 if(UNIX AND NOT APPLE)
     target_link_libraries(mfilm_engine PUBLIC m)
 endif()
@@ -117,7 +117,18 @@ if(EXISTS "${SPEKTRALAB_ROOT}/engine/CMakeLists.txt")
         spektralab_engine spektralab_core spk_libraw
         Qt6::Core Qt6::Gui
     )
+    if(WIN32)
+        target_link_libraries(mfilm_spectral PUBLIC propsys ole32 shell32)
+    endif()
     target_compile_definitions(mfilm_spectral PUBLIC MFILM_SPECTRAL=1)
+endif()
+
+if(HAVE_SPECTRAL AND WIN32)
+    # The spectral codecs already build zlib-ng; linking vcpkg's zlib as well
+    # duplicates deflate/inflate in the final executable.
+    target_link_libraries(mfilm_engine PUBLIC spk_codec_zlib)
+else()
+    target_link_libraries(mfilm_engine PUBLIC ZLIB::ZLIB)
 endif()
 
 qt_add_executable(mfilm-darkroom
