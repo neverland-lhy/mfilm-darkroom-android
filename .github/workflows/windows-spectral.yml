@@ -1,0 +1,101 @@
+name: Windows spectral experiment
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Qt 6 with WebEngine
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: 'win64_msvc2022_64'
+          modules: 'qtwebengine qtwebchannel qtpositioning'
+          cache: true
+
+      - name: Vulkan SDK
+        shell: pwsh
+        run: |
+          if (-not $env:VULKAN_SDK) {
+            choco install vulkan-sdk -y --no-progress
+            Import-Module "$env:ChocolateyInstall\helpers\chocolateyProfile.psm1"
+            refreshenv
+          }
+          if (-not $env:VULKAN_SDK -or -not (Test-Path "$env:VULKAN_SDK\Include\vulkan\vulkan_core.h")) {
+            throw "Vulkan SDK headers are missing"
+          }
+
+      - name: SpektraLab fork
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch windows-ci https://github.com/neverland-lhy/SpektraLab.git spektralab
+
+      - name: SpektraLab dependencies
+        shell: pwsh
+        run: |
+          $root = "$env:GITHUB_WORKSPACE\spektralab"
+          $deps = "$root\build\deps"
+          & "$root\engine\setup-codecs.ps1" -DependencyDirectory "$deps\export-codecs"
+          & "$root\engine\setup-libraw.ps1" -DependencyDirectory $deps
+          python "$root\engine\setup-input-codecs.py" `
+            --sources "$deps\input-codecs" `
+            --build "$deps\input-codecs-build" `
+            --install "$deps\input-codecs\install" `
+            --generator "Ninja" --cc cl.exe --cxx cl.exe --jobs 4
+
+      - name: zlib for M-Film
+        shell: pwsh
+        run: |
+          $vcpkg = $env:VCPKG_INSTALLATION_ROOT
+          & "$vcpkg\vcpkg.exe" install zlib:x64-windows
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          $root = "$env:GITHUB_WORKSPACE\spektralab"
+          cmake -S desktop -B build-windows-spectral -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DSPEKTRALAB_ROOT="$root" `
+            -DSPEKTRALAB_INPUT_CODEC_PREFIX="$root\build\deps\input-codecs\install" `
+            -DSPEKTRALAB_CODECS_DIR="$root\build\deps\export-codecs" `
+            -DSPEKTRALAB_VULKAN_HEADERS="$env:VULKAN_SDK\Include" `
+            -DSPEKTRALAB_VULKAN_INCLUDE_DIR="$env:VULKAN_SDK\Include" `
+            -DSPEKTRALAB_GLSLANG="$env:VULKAN_SDK\Bin\glslangValidator.exe" `
+            -DSPEKTRALAB_STATIC_RUNTIME=OFF `
+            -DBUILD_TESTING=OFF
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build build-windows-spectral -j 4
+
+      - name: Stage
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force stage-spectral | Out-Null
+          Copy-Item build-windows-spectral\mfilm-darkrooms.exe stage-spectral\
+          Copy-Item build-windows-spectral\mfilm-darkroom.exe stage-spectral\
+          Copy-Item -Recurse build-windows-spectral\webui stage-spectral\webui
+          Copy-Item -Recurse build-windows-spectral\mfilm stage-spectral\mfilm
+          Copy-Item -Recurse build-windows-spectral\spectral stage-spectral\spectral
+          Copy-Item -Recurse build-windows-spectral\assets stage-spectral\assets
+          Copy-Item desktop\webui_server.py stage-spectral\
+          Invoke-WebRequest "https://www.python.org/ftp/python/3.12.8/python-3.12.8-embed-amd64.zip" -OutFile python.zip
+          Expand-Archive python.zip -DestinationPath stage-spectral -Force
+          & windeployqt --release --webenginewidgets stage-spectral\mfilm-darkrooms.exe
+          & windeployqt --release stage-spectral\mfilm-darkroom.exe
+          Compress-Archive -Path stage-spectral\* -DestinationPath mfilm-darkrooms-windows-spectral.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mfilm-darkrooms-windows-spectral
+          path: mfilm-darkrooms-windows-spectral.zip
+          if-no-files-found: error
