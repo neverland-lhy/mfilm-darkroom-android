@@ -30,9 +30,15 @@ jobs:
             Import-Module "$env:ChocolateyInstall\helpers\chocolateyProfile.psm1"
             refreshenv
           }
+          if (-not $env:VULKAN_SDK) {
+            $sdk = Get-ChildItem "$env:ProgramFiles\VulkanSDK" -Directory -ErrorAction SilentlyContinue |
+              Sort-Object Name -Descending | Select-Object -First 1
+            if ($sdk) { $env:VULKAN_SDK = $sdk.FullName }
+          }
           if (-not $env:VULKAN_SDK -or -not (Test-Path "$env:VULKAN_SDK\Include\vulkan\vulkan_core.h")) {
             throw "Vulkan SDK headers are missing"
           }
+          "VULKAN_SDK=$env:VULKAN_SDK" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: SpektraLab fork
         shell: pwsh
