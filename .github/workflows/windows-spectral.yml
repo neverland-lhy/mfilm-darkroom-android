@@ -20,7 +20,7 @@ jobs:
           version: '6.8.3'
           arch: 'win64_msvc2022_64'
           modules: 'qtwebengine qtwebchannel qtpositioning'
-          cache: true
+          cache: false
 
       - name: Vulkan SDK
         shell: pwsh
