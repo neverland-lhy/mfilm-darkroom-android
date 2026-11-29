@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Darkrooms</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="dark.css">
+</head>
+<body class="no-source">
+<div id="ambient"></div>
+<div id="grain"></div>
+
+<header id="top">
+  <div class="brand"><span id="logo"></span><b>DARKROOMS</b><i>FILM LAB</i></div>
+  <button id="src-pill" class="src-pill" hidden></button>
+  <div class="top-actions">
+    <button id="upd-pill" class="lic-pill upd" hidden></button>
+    <button id="lic-pill" class="lic-pill" hidden></button>
+    <button id="btn-lib" class="icon-btn" title="Film library and settings"></button>
+  </div>
+</header>
+
+<main id="stage">
+  <section id="s-connect" class="screen"></section>
+  <section id="s-rolls" class="screen"></section>
+  <section id="s-dark" class="screen"></section>
+</main>
+
+<div id="bar" class="bar"></div>
+<div id="panels"></div>
+<div id="iris"><div class="iris-ring"></div></div>
+<div id="toasts"></div>
+
+<script src="art.js"></script>
+<script src="core.js"></script>
+<script src="connect.js"></script>
+<script src="rolls.js"></script>
+<script src="panels.js"></script>
+<script src="dark.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

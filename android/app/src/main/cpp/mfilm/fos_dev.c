@@ -21,6 +21,7 @@
 #include "fos_jpeg.h"
 #include "fos_png.h"
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifdef FOS_DEV_TEST
@@ -3729,6 +3730,62 @@ static __attribute__((noinline)) void big_dither(struct fos_dev *d, const uint8_
 /* row y of the big print into rgb: as stage_expose and stage_finish do a
  * row of the screen's, from its own sums, with the exposure and the glow
  * the screen's print found */
+
+/* XL (f = 1): one sensor pixel a print pixel, so a print pixel has one of
+ * the four Bayer colours and two channels are empty. Interpolate them from
+ * the same channel about it (bilinear), then the rest of the pipeline is
+ * the same as every bigger print. */
+static inline int xl_bayer(const struct fos_dev *d, int y, int x)
+{
+    const int rs = (y ^ d->rphase) & 1;
+    return rs == 0 ? ((x & 1) ? 1 : 0) : ((x & 1) ? 2 : 1);
+}
+
+/* The channel the pixel actually carries (the other two are empty at f = 1).
+ * A black pixel has none, so fall back to the CFA phase. */
+static inline int xl_own(const struct fos_dev *d, int y, int x)
+{
+    const uint16_t *p = d->brow[y] + 3 * x;
+    for (int c = 0; c < 3; c++) if (p[c]) return c;
+    return xl_bayer(d, y, x);
+}
+
+static inline int xl_sample(const struct fos_dev *d, int y, int x)
+{
+    const int c = xl_own(d, y, x);
+    /* the sums are the raw's units; black16 is 16 of them (as expose_cam's
+     * reciprocal makes a one-sample mean, sm * 65536 >> 12 = sm * 16) */
+    const int raw = (int) (d->brow[y][3 * x + c] >> d->bshift);
+    int m = raw * 16 - d->black16;
+    if (m <= 0) return 0;
+    const int v = (int) (((int64_t) m * d->pre[c]) >> 14);
+    return v > d->clip ? d->clip : v;
+}
+
+static void xl_demosaic(const struct fos_dev *d, int y, uint16_t *cam, int n)
+{
+    const int H = d->bh;
+    for (int x = 0; x < n; x++)
+    {
+        for (int c = 0; c < 3; c++)
+        {
+            int sum = 0, count = 0;
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                int yy = y + dy;
+                if (yy < 0) yy = 0; else if (yy >= H) yy = H - 1;
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    int xx = x + dx;
+                    if (xx < 0) xx = 0; else if (xx >= n) xx = n - 1;
+                    if (xl_own(d, yy, xx) == c) { sum += xl_sample(d, yy, xx); count++; }
+                }
+            }
+            cam[3 * x + c] = (uint16_t) (count ? (sum + count / 2) / count : 0);
+        }
+    }
+}
+
 static __attribute__((noinline)) void big_finish(struct fos_dev *d, int y, uint8_t *rgb,
                                                  uint32_t *t32, uint16_t *cam, uint16_t *lin)
 {
@@ -3740,7 +3797,8 @@ static __attribute__((noinline)) void big_finish(struct fos_dev *d, int y, uint8
     const uint16_t *ra, *rb;
     if (d->rows_axis_x) { a = d->bne_c[y]; b = d->bno_c[y]; ra = d->bne_r; rb = d->bno_r; }
     else { a = d->bne_r[y]; b = d->bno_r[y]; ra = d->bne_c; rb = d->bno_c; }
-    expose_cam(d, t32, cam, bw, a, b, ra, rb);
+    if (d->big == 1) xl_demosaic(d, y, cam, bw);
+    else expose_cam(d, t32, cam, bw, a, b, ra, rb);
     expose_lin(d, cam, lin, bw, 0, 0);
     int hal[3];
     for (int c = 0; c < 3; c++) hal[c] = d->glow ? (int) (L->halation * L->hal_tint[c] * 256) : 0;

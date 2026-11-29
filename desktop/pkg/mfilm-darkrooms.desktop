@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Darkrooms
+GenericName=Film developing
+Comment=Develop M-Film rolls on the desktop
+Exec=mfilm-darkrooms
+Icon=mfilm-darkroom
+Terminal=false
+Categories=Graphics;Photography;
+Keywords=film;darkroom;raw;photography;

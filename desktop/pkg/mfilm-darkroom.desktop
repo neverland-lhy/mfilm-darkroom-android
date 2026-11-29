@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=M-Film Darkroom
+GenericName=Film darkroom
+Comment=Develop M-Film rolls on the desktop
+Exec=mfilm-darkroom %F
+TryExec=mfilm-darkroom
+Icon=mfilm-darkroom
+Terminal=false
+StartupNotify=true
+Categories=Graphics;Photography;
+MimeType=image/x-canon-cr2;image/tiff;image/jpeg;image/png;
+Keywords=film;darkroom;raw;canon;mfilm;

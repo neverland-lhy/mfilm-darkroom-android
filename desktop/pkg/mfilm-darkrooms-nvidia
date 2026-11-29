@@ -1,0 +1,11 @@
+#!/bin/sh
+# Darkrooms on the discrete NVIDIA GPU. Qt WebEngine otherwise picks the
+# compositor's Intel GPU on this hybrid laptop, which cannot hold 60 fps at
+# 4K with the drawer's backdrop blur.
+unset __EGL_VENDOR_LIBRARY_FILENAMES
+if command -v prime-run >/dev/null 2>&1; then
+    exec prime-run /usr/bin/mfilm-darkrooms "$@"
+fi
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+exec /usr/bin/mfilm-darkrooms "$@"

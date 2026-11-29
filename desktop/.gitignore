@@ -1,0 +1,4 @@
+build*/
+pkg/*.pkg.tar.*
+pkg/src/
+pkg/pkg/

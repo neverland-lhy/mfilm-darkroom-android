@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Darkrooms (NVIDIA)
+GenericName=Film developing
+Comment=Darkrooms on the discrete NVIDIA GPU via PRIME
+Exec=mfilm-darkrooms-nvidia
+Icon=mfilm-darkroom
+Terminal=false
+Categories=Graphics;Photography;
+Keywords=film;darkroom;raw;photography;nvidia;
