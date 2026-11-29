@@ -1180,7 +1180,11 @@ static int slow_symbol(const struct huff *h, uint32_t bitbuf, int vbits)
 #ifdef _MSC_VER
 typedef uint32_t word;
 #else
+#ifdef _MSC_VER
+typedef uint32_t word;
+#else
 typedef uint32_t __attribute__((may_alias)) word;
+#endif
 #endif
 #ifdef FOS_ARM_UNALIGNED
 /* devtest -DFOS_ARM_UNALIGNED: a word load the way ARMv5 does one off its
