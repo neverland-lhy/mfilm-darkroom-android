@@ -237,7 +237,7 @@ static int lut_load(const struct fos_look *f, int film)
 
 /* the film's table from the card into memory; 0 when the card has none
  * for this look */
-static __attribute__((noinline)) int table_load(const struct fos_look *f, int film)
+static FOS_NOINLINE int table_load(const struct fos_look *f, int film)
 {
     if (lut_film == film && lut_built >= NGRID) return 1;
     lut_film = film;
@@ -1177,7 +1177,11 @@ static int slow_symbol(const struct huff *h, uint32_t bitbuf, int vbits)
     return len << 8 | h->vals[h->valptr[len] + code - h->mincode[len]];
 }
 
+#ifdef _MSC_VER
+typedef uint32_t word;
+#else
 typedef uint32_t __attribute__((may_alias)) word;
+#endif
 #ifdef FOS_ARM_UNALIGNED
 /* devtest -DFOS_ARM_UNALIGNED: a word load the way ARMv5 does one off its
  * boundary (the aligned word, rotated), to find reads the PC gets right by luck */
@@ -1199,7 +1203,7 @@ static uint32_t arm_load(const word *p)
 
 /* the first 0xFF at or after p, or be: the bytes before it are taken
  * without looking at each, sixteen at a time here */
-static __attribute__((noinline)) const uint8_t *next_ff(const uint8_t *p, const uint8_t *be)
+static FOS_NOINLINE const uint8_t *next_ff(const uint8_t *p, const uint8_t *be)
 {
     for (; p < be && ((uintptr_t) p & 3); p++)
         if (*p == 0xFF) return p;
@@ -1219,7 +1223,7 @@ static __attribute__((noinline)) const uint8_t *next_ff(const uint8_t *p, const 
 /* at least 25 bits, the careful way: a stuffed 0xFF 0x00 is one 0xFF; any
  * other marker ends the data, and zeros follow. Then where the next 0xFF
  * is: below safe, the next three bytes are data in the buffer and no 0xFF. */
-static __attribute__((noinline)) void fill(struct fos_dev *d)
+static FOS_NOINLINE void fill(struct fos_dev *d)
 {
     uint32_t bitbuf = d->bitbuf;
     int vbits = d->vbits;
@@ -1254,7 +1258,7 @@ static __attribute__((noinline)) void fill(struct fos_dev *d)
 }
 
 /* a difference the one lookup doesn't cover: the code, then its bits */
-static __attribute__((noinline)) int slow_diff(struct fos_dev *d, const struct huff *h)
+static FOS_NOINLINE int slow_diff(struct fos_dev *d, const struct huff *h)
 {
     fill(d);
     int e = h->fast[(d->bitbuf >> (d->vbits - FAST_BITS)) & ((1 << FAST_BITS) - 1)];
@@ -1303,7 +1307,7 @@ static __attribute__((noinline)) int slow_diff(struct fos_dev *d, const struct h
 
 /* n pairs of the two components (the EOS M's layout), each from the one
  * to its left: on its own, so all it works with stays in registers */
-static __attribute__((noinline)) void pairs(struct fos_dev *d, uint16_t *out, int n)
+static FOS_NOINLINE void pairs(struct fos_dev *d, uint16_t *out, int n)
 {
     const struct huff *h0 = d->huff[0], *h1 = d->huff[1];
     const int16_t *t0 = h0->fastd, *t1 = h1->fastd;
@@ -1340,7 +1344,7 @@ static __attribute__((noinline)) void pairs(struct fos_dev *d, uint16_t *out, in
 
 /* the next count samples of the lossless JPEG into out[0..count-1];
  * out[-clrs..-1] hold the ones before */
-static __attribute__((noinline)) void unpack(struct fos_dev *d, uint16_t *out, int count)
+static FOS_NOINLINE void unpack(struct fos_dev *d, uint16_t *out, int count)
 {
     const int clrs = d->clrs, wide = d->wide;
     uint32_t bitbuf;
@@ -1405,7 +1409,7 @@ static __attribute__((noinline)) void unpack(struct fos_dev *d, uint16_t *out, i
 /* a raw row's samples v..vend-1 into its print pixels: segment by segment
  * (next: where the next starts, at[] the sample of a column; off: where
  * the segment goes in row), its even and odd columns apart */
-static __attribute__((noinline)) void sum_samples(const uint16_t *at, const uint16_t *v, const uint16_t *vend,
+static FOS_NOINLINE void sum_samples(const uint16_t *at, const uint16_t *v, const uint16_t *vend,
                                                   const uint16_t *next, const int32_t *off, uint32_t *row)
 {
     while (v < vend)
@@ -1426,7 +1430,7 @@ static __attribute__((noinline)) void sum_samples(const uint16_t *at, const uint
  * (n of them; off: where each goes in row), with the even columns 4-byte
  * aligned: a pair of samples as one word, and up to four pairs of 14 bits
  * summed in its halves */
-static __attribute__((noinline)) void sum_row(const uint16_t *v, const uint8_t *desc, int n, const int32_t *off, uint32_t *row)
+static FOS_NOINLINE void sum_row(const uint16_t *v, const uint8_t *desc, int n, const int32_t *off, uint32_t *row)
 {
     for (const uint8_t *e = desc + n; desc < e; desc++, off++)
     {
@@ -1456,7 +1460,7 @@ static __attribute__((noinline)) void sum_row(const uint16_t *v, const uint8_t *
  * (at[x]: the sample of column x). One at a time: a print pixel takes only
  * two or three of them a row, so there are no runs to sum in registers,
  * and against decoding a sample this is little. */
-static __attribute__((noinline)) void big_row(struct fos_dev *d, const uint16_t *at, int pa, int pb, int sy)
+static FOS_NOINLINE void big_row(struct fos_dev *d, const uint16_t *at, int pa, int pb, int sy)
 {
     const unsigned o = d->brmap[sy];
     if (o == 0xFFFF) return;
@@ -1520,7 +1524,7 @@ static __attribute__((noinline)) void big_row(struct fos_dev *d, const uint16_t 
  * as they are decoded and the pile found. */
 
 /* samples v..ve of a row into the counts of their colours, h0 the first one's */
-static __attribute__((noinline)) void white_row(const uint16_t *v, const uint16_t *ve, uint32_t *h0, uint32_t *h1,
+static FOS_NOINLINE void white_row(const uint16_t *v, const uint16_t *ve, uint32_t *h0, uint32_t *h1,
                                                 int base, int shift)
 {
     for (; v < ve; v++)
@@ -1580,7 +1584,7 @@ static int white_clip(const struct fos_dev *d, float black)
  * bottom: a print pixel's run of samples along a raw row is summed in
  * registers, even and odd columns (two colours of the mosaic) apart, and
  * added once. The masked columns left of the picture give the black. */
-static __attribute__((noinline)) void scatter(struct fos_dev *d, const uint16_t *src, int n)
+static FOS_NOINLINE void scatter(struct fos_dev *d, const uint16_t *src, int n)
 {
     uint32_t *sums = d->sums;
     const uint16_t *seg_x0 = d->seg_x0, *seg_of = d->seg_of;
@@ -1909,7 +1913,7 @@ static void sort_palette(struct fos_dev *d)
 }
 
 /* the nearest palette entry for a 5-5-5 cell, worked out when first needed */
-static __attribute__((noinline)) int nearest(struct fos_dev *d, int cell)
+static FOS_NOINLINE int nearest(struct fos_dev *d, int cell)
 {
     int v = d->inv[cell];
     if (v) return v - 1;
@@ -2022,7 +2026,7 @@ static int quant_alloc(struct fos_dev *d)
     return 1;
 }
 
-static __attribute__((noinline)) void dither_rows(struct fos_dev *d, int y0, int y1)
+static FOS_NOINLINE void dither_rows(struct fos_dev *d, int y0, int y1)
 {
     const int W = FOS_PRINT_W;
     const uint8_t *inv = d->inv;
@@ -2348,7 +2352,7 @@ static void stage_key(struct fos_dev *d)
 /* n pixels' sums to camera colour (4096 = white): the means (of counts
  * fixed a, b times along x ra[], rb[]: the even and odd raw rows and
  * columns), less black, balanced */
-static __attribute__((noinline)) void expose_cam(const struct fos_dev *d, const uint32_t *sm, uint16_t *cam, int n,
+static FOS_NOINLINE void expose_cam(const struct fos_dev *d, const uint32_t *sm, uint16_t *cam, int n,
                                                  int a, int b, const uint16_t *ra, const uint16_t *rb)
 {
     const int black = d->black16, p0 = d->pre[0], p1 = d->pre[1], p2 = d->pre[2], clip = d->clip;
@@ -2371,7 +2375,7 @@ static __attribute__((noinline)) void expose_cam(const struct fos_dev *d, const 
 
 /* n pixels' camera colour to linear sRGB (4096 = 1.0) at o, exposed and
  * balanced for the film; the highlights into the glow row g from x */
-static __attribute__((noinline)) void expose_lin(const struct fos_dev *d, const uint16_t *cam, uint16_t *o, int n,
+static FOS_NOINLINE void expose_lin(const struct fos_dev *d, const uint16_t *cam, uint16_t *o, int n,
                                                  int32_t *g, int x)
 {
     const int m00 = d->mat[0][0], m01 = d->mat[0][1], m02 = d->mat[0][2];
@@ -2405,7 +2409,7 @@ static __attribute__((noinline)) void expose_lin(const struct fos_dev *d, const 
  * read before it is written, and its values only ever overwrite sums
  * already read); the highlights go into the halation grid on the way. The
  * same sums as pixel_linear, walked along the row. */
-static __attribute__((noinline)) void stage_expose(struct fos_dev *d, int y0, int y1)
+static FOS_NOINLINE void stage_expose(struct fos_dev *d, int y0, int y1)
 {
     const int W = FOS_PRINT_W;
     uint16_t *lin = (uint16_t *) d->sums;
@@ -2478,7 +2482,7 @@ static void glow_pos(int p, int n, uint8_t *cell, uint8_t *frac)
  * it send over what it sends itself: a highlight's own light is in the
  * film's table already, so a bright wall or a white patch of a chart keeps
  * the table's colour, and the glow falls on what lies beside it. */
-static __attribute__((noinline)) void finish_pos(const uint16_t *lin, uint16_t *pos, int n, int vy, const int16_t *vx,
+static FOS_NOINLINE void finish_pos(const uint16_t *lin, uint16_t *pos, int n, int vy, const int16_t *vx,
                                                  const int32_t *grow, const uint8_t *gx, const uint8_t *fx, const int *hal,
                                                  int thr)
 {
@@ -2508,7 +2512,7 @@ static __attribute__((noinline)) void finish_pos(const uint16_t *lin, uint16_t *
     }
 }
 
-static __attribute__((noinline)) void finish_lut(const uint16_t *pos, uint8_t *o, int n)
+static FOS_NOINLINE void finish_lut(const uint16_t *pos, uint8_t *o, int n)
 {
     const uint8_t (*lut)[3] = tab->lut;
     for (const uint16_t *e = pos + 3 * n; pos < e; pos += 3, o += 3)
@@ -2869,7 +2873,7 @@ static int plate_at(int f, int x, int y)
  * a row a field, the picture unchanged (#188).  The taps reach as far as the clump asks and no
  * further: at a clump below a fifth of a pixel they are the centre alone, and one draw a print
  * pixel is all this costs (#188, review). */
-static __attribute__((noinline)) void finish_grain(uint8_t *o, int n, unsigned seed, int grain, int mono,
+static FOS_NOINLINE void finish_grain(uint8_t *o, int n, unsigned seed, int grain, int mono,
                                                    int x0, int y, int q3, int q2, int q1, int q0)
 {
     const int nf = mono ? 1 : 4;
@@ -3312,7 +3316,7 @@ static void picture_pixel(const struct fos_dev *d, int px, int py, int pw, int p
 
 /* the picture's print rows, in place of the RAW's: a box average of the
  * pixels each print pixel covers, and the highlights into the glow grid */
-static __attribute__((noinline)) void image_rows(struct fos_dev *d, int y0, int y1)
+static FOS_NOINLINE void image_rows(struct fos_dev *d, int y0, int y1)
 {
     const int W = FOS_PRINT_W;
     const uint16_t *srgb = srgb_table();
@@ -3354,7 +3358,7 @@ static __attribute__((noinline)) void image_rows(struct fos_dev *d, int y0, int 
 
 /* row y of the screen's print from the picture: the vignette, the film's
  * table, the grain, and the knobs -- as stage_finish does a RAW's */
-static __attribute__((noinline)) void stage_finish_image(struct fos_dev *d, int y)
+static FOS_NOINLINE void stage_finish_image(struct fos_dev *d, int y)
 {
     const int W = FOS_PRINT_W, H = FOS_PRINT_H;
     const struct fos_look *L = d->look;
@@ -3424,7 +3428,7 @@ static int big_setup_image(struct fos_dev *d, int size)
 static void glow_pos_at(float p, int n, uint8_t *cell, uint8_t *frac);
 static void stamp_row(const uint8_t *mask, int mw, int mh, uint8_t *rgb, int pw, int ph, int y);
 
-static __attribute__((noinline)) void big_finish_image(struct fos_dev *d, int y, uint8_t *rgb,
+static FOS_NOINLINE void big_finish_image(struct fos_dev *d, int y, uint8_t *rgb,
                                                        uint32_t *t32, uint16_t *cam, uint16_t *lin)
 {
     const int bw = d->bw;
@@ -3497,7 +3501,7 @@ static int setup_image(struct fos_dev *d)
 }
 
 /* row y of the print: vignette, halation, the film's table, grain */
-static __attribute__((noinline)) void stage_finish(struct fos_dev *d, int y)
+static FOS_NOINLINE void stage_finish(struct fos_dev *d, int y)
 {
     const int W = FOS_PRINT_W, H = FOS_PRINT_H;
     const struct fos_look *L = d->look;
@@ -3695,7 +3699,7 @@ static void big_begin(struct fos_dev *d)
 }
 
 /* a finished row to the print's palette, as dither_rows: for the zoom file */
-static __attribute__((noinline)) void big_dither(struct fos_dev *d, const uint8_t *rgb, uint8_t *idx, int y)
+static FOS_NOINLINE void big_dither(struct fos_dev *d, const uint8_t *rgb, uint8_t *idx, int y)
 {
     const int W = d->bw;
     const uint8_t *inv = d->inv;
@@ -3786,7 +3790,7 @@ static void xl_demosaic(const struct fos_dev *d, int y, uint16_t *cam, int n)
     }
 }
 
-static __attribute__((noinline)) void big_finish(struct fos_dev *d, int y, uint8_t *rgb,
+static FOS_NOINLINE void big_finish(struct fos_dev *d, int y, uint8_t *rgb,
                                                  uint32_t *t32, uint16_t *cam, uint16_t *lin)
 {
     const int bw = d->bw, sh = d->bshift;

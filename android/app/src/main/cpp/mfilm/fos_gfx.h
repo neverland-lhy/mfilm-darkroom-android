@@ -17,7 +17,13 @@
 
 /* the camera build warns (and fails) when gcc declines an inline at -Os,
  * so the few hot helpers are forced */
+#ifdef _MSC_VER
+#define FOS_INLINE static __inline
+#define FOS_NOINLINE __declspec(noinline)
+#else
 #define FOS_INLINE static inline __attribute__((always_inline))
+#define FOS_NOINLINE __attribute__((noinline))
+#endif
 
 #define FOS_W 720
 #define FOS_H 480
