@@ -2086,6 +2086,21 @@ struct fos_dev *fos_dev_start(const char *cr2, const char *print, int film, int 
     return d;
 }
 
+/* The picture's dimensions straight from the TIFF/LJPEG headers: one ST_OPEN
+ * step, no pixels decoded. Returns 0 for an unreadable file. */
+int fos_dev_probe(const char *cr2, int *w, int *h)
+{
+    struct fos_dev *d = fos_dev_start(cr2, "", 0, 0, "", "");
+    if (!d) return 0;
+    int ok = fos_dev_step(d, 0) >= 0 && d->stage != ST_FAIL && d->crop_w > 0 && d->crop_h > 0;
+    if (ok) {
+        if (w) *w = d->crop_w;
+        if (h) *h = d->crop_h;
+    }
+    fos_dev_free(d);
+    return ok;
+}
+
 void fos_dev_jpeg(struct fos_dev *d, const char *path)
 {
     if (d) snprintf(d->jpeg, sizeof(d->jpeg), "%s", path ? path : "");

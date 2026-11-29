@@ -149,6 +149,8 @@ void fos_dev_release();
 /* develop one frame: cr2 in, a print file out */
 struct fos_dev *fos_dev_start(const char *cr2, const char *print, int film, int frame,
                               const char *when, const char *fstop);
+/* read the RAW's picture dimensions without decoding pixels */
+int fos_dev_probe(const char *cr2, int *w, int *h);
 
 /* A frame the camera did not shoot: an image file, or the full-size preview a
  * RAW of another make carries. rgb is pic_w x pic_h, three bytes a pixel, top

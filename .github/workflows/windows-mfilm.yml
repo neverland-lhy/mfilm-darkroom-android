@@ -19,7 +19,7 @@ jobs:
         with:
           version: '6.8.3'
           arch: 'win64_msvc2022_64'
-          modules: 'qtwebengine qtwebchannel'
+          modules: 'qtwebengine qtwebchannel qtpositioning'
           cache: true
 
       - name: zlib for the M-Film PNG path
@@ -27,6 +27,13 @@ jobs:
         run: |
           $vcpkg = $env:VCPKG_INSTALLATION_ROOT
           & "$vcpkg\vcpkg.exe" install zlib:x64-windows
+
+      - name: Show WebEngine modules
+        shell: pwsh
+        run: |
+          Get-ChildItem "$env:QT_ROOT_DIR\lib\cmake" -Directory |
+            Where-Object { $_.Name -match 'Web|Position' } |
+            Select-Object -ExpandProperty Name
 
       - name: Configure
         shell: pwsh

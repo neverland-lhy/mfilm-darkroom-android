@@ -682,6 +682,13 @@ bool Engine::fileExists(const QString &path) const
     return QFileInfo::exists(path);
 }
 
+QVariantMap Engine::rawSize(const QString &src)
+{
+    int w = 0, h = 0;
+    if (!fos_dev_probe(src.toUtf8().constData(), &w, &h)) return {};
+    return {{QStringLiteral("width"), w}, {QStringLiteral("height"), h}};
+}
+
 QString Engine::thumbnail(const QString &src, int longEdge)
 {
 #ifdef MFILM_SPECTRAL

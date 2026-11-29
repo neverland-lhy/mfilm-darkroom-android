@@ -81,6 +81,7 @@ public:
     Q_INVOKABLE void copyToClipboard(const QString &text);
     Q_INVOKABLE QVariantList scanRolls(const QString &dir);
     Q_INVOKABLE QString thumbnail(const QString &src, int longEdge);
+    Q_INVOKABLE QVariantMap rawSize(const QString &src);
     Q_INVOKABLE bool ensureDir(const QString &path);
     Q_INVOKABLE bool fileExists(const QString &path) const;
     Q_INVOKABLE void setFinish(int straighten, int shape, int zoom, int sharpen);

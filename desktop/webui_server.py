@@ -47,6 +47,7 @@ STATE = {
     "job_cancel": False,
     "engine": "mfilm-darkroom",
     "cache": Path.home() / ".cache" / "mfilm-darkrooms",
+    "sizes": {},
 }
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -102,6 +103,23 @@ def monthday(value):
 def digits(value):
     m = re.search(r"(\d+)", value or "")
     return m.group(1) if m else ""
+
+
+def raw_size(path):
+    key = str(path)
+    if key in STATE["sizes"]:
+        return STATE["sizes"][key]
+    size = (0, 0)
+    try:
+        out = subprocess.run([STATE["engine"], "--probe", key], capture_output=True,
+                             text=True, timeout=30)
+        parts = (out.stdout or "").split()
+        if len(parts) >= 2:
+            size = (int(parts[0]), int(parts[1]))
+    except Exception:
+        pass
+    STATE["sizes"][key] = size
+    return size
 
 
 def scan_rolls(folder):
@@ -165,6 +183,12 @@ def scan_rolls(folder):
         if not any(f["exists"] for f in frames):
             continue
         info = FILMS.get(film, {})
+        width = height = 0
+        for f in frames:
+            if f["exists"]:
+                width, height = raw_size(f["path"])
+                if width:
+                    break
         rolls.append({
             "id": str(log),
             "number": roll or digits(log.stem),
@@ -178,6 +202,8 @@ def scan_rolls(folder):
             "kind": "log",
             "open": False,
             "folder": str(log.parent),
+            "width": width,
+            "height": height,
         })
     rolls.sort(key=lambda r: r["number"], reverse=True)
     if rolls:

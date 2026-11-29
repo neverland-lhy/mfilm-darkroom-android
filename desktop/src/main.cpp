@@ -57,9 +57,10 @@ int main(int argc, char *argv[])
     QCommandLineOption quality(QStringLiteral("quality"), QStringLiteral("JPEG quality 80..100"), QStringLiteral("n"), QStringLiteral("95"));
     QCommandLineOption filmFormat(QStringLiteral("film-format"), QStringLiteral("Film format long edge in mm (35, 56, 70, 127)"), QStringLiteral("mm"), QStringLiteral("35"));
     QCommandLineOption thumb(QStringLiteral("thumb"), QStringLiteral("Write a thumbnail for this file and exit"), QStringLiteral("src"));
+    QCommandLineOption probe(QStringLiteral("probe"), QStringLiteral("Print a RAW file's picture width and height and exit"), QStringLiteral("src"));
     QCommandLineOption thumbOut(QStringLiteral("thumb-out"), QStringLiteral("Thumbnail destination"), QStringLiteral("path"));
     QCommandLineOption thumbEdge(QStringLiteral("thumb-edge"), QStringLiteral("Thumbnail long edge"), QStringLiteral("n"), QStringLiteral("360"));
-    parser.addOptions({engineDir, develop, output, film, size, png, stamp, openFile, openRoll, library, straighten, crop, zoom, sharpen, scrollBottom, scrollTo, screenshot, screenshotDelay, spectralPaper, noSpectral, developUi, drawer, exposure, quality, filmFormat, thumb, thumbOut, thumbEdge});
+    parser.addOptions({engineDir, develop, output, film, size, png, stamp, openFile, openRoll, library, straighten, crop, zoom, sharpen, scrollBottom, scrollTo, screenshot, screenshotDelay, spectralPaper, noSpectral, developUi, drawer, exposure, quality, filmFormat, thumb, thumbOut, thumbEdge, probe});
     parser.process(app);
 
     Engine engine;
@@ -71,6 +72,14 @@ int main(int argc, char *argv[])
     if (parser.isSet(noSpectral)) engine.setSpectral(false);
     if (parser.isSet(exposure)) engine.setExposure(parser.value(exposure).toDouble());
     if (parser.isSet(filmFormat)) engine.setSpectralFormat(parser.value(filmFormat).toDouble());
+
+    if (parser.isSet(probe)) {
+        const QVariantMap size = engine.rawSize(parser.value(probe));
+        if (size.isEmpty()) return 1;
+        fprintf(stdout, "%d %d\n", size.value(QStringLiteral("width")).toInt(),
+                size.value(QStringLiteral("height")).toInt());
+        return 0;
+    }
 
     if (parser.isSet(thumb)) {
         const QString src = parser.value(thumb);
