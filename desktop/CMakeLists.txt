@@ -8,6 +8,9 @@ set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets Quick Qml Concurrent)
 find_package(Qt6 6.5 COMPONENTS WebEngineWidgets QUIET)
+if(WIN32 AND NOT Qt6WebEngineWidgets_FOUND)
+    message(FATAL_ERROR "Qt WebEngineWidgets was not found; install the qtwebengine and qtwebchannel modules")
+endif()
 qt_standard_project_setup(REQUIRES 6.5)
 
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../VERSION" MFILM_VERSION LIMIT_COUNT 1)

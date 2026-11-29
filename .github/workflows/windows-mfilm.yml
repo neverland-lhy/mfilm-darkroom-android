@@ -19,7 +19,7 @@ jobs:
         with:
           version: '6.8.3'
           arch: 'win64_msvc2022_64'
-          modules: 'qtwebengine'
+          modules: 'qtwebengine qtwebchannel'
           cache: true
 
       - name: zlib for the M-Film PNG path
@@ -31,6 +31,10 @@ jobs:
       - name: Configure
         shell: pwsh
         run: |
+          if (-not (Test-Path "$env:QT_ROOT_DIR\lib\cmake\Qt6WebEngineWidgets")) {
+            Get-ChildItem "$env:QT_ROOT_DIR\lib\cmake" | Select-Object -ExpandProperty Name
+            throw "Qt WebEngineWidgets CMake package is missing from $env:QT_ROOT_DIR"
+          }
           cmake -S desktop -B build-windows -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
             -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `

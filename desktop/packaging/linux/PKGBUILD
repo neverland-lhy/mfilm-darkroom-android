@@ -19,15 +19,15 @@ source=()
 sha256sums=()
 
 package() {
-  install -Dm755 "$startdir/../build-spectral/mfilm-darkroom" "$pkgdir/usr/bin/mfilm-darkroom"
-  install -Dm755 "$startdir/../build-spectral/mfilm-darkrooms" "$pkgdir/usr/bin/mfilm-darkrooms"
+  install -Dm755 "$startdir/../../build-spectral/mfilm-darkroom" "$pkgdir/usr/bin/mfilm-darkroom"
+  install -Dm755 "$startdir/../../build-spectral/mfilm-darkrooms" "$pkgdir/usr/bin/mfilm-darkrooms"
   install -Dm755 "$startdir/mfilm-darkrooms-nvidia" "$pkgdir/usr/bin/mfilm-darkrooms-nvidia"
 
   install -d "$pkgdir/usr/share/mfilm-darkroom"
-  cp -a "$startdir/../build-spectral/mfilm" "$pkgdir/usr/share/mfilm-darkroom/mfilm"
-  cp -a "$startdir/../build-spectral/spectral" "$pkgdir/usr/share/mfilm-darkroom/spectral"
-  cp -a "$startdir/../webui" "$pkgdir/usr/share/mfilm-darkroom/webui"
-  install -Dm755 "$startdir/../webui_server.py" "$pkgdir/usr/share/mfilm-darkroom/webui_server.py"
+  cp -a "$startdir/../../build-spectral/mfilm" "$pkgdir/usr/share/mfilm-darkroom/mfilm"
+  cp -a "$startdir/../../build-spectral/spectral" "$pkgdir/usr/share/mfilm-darkroom/spectral"
+  cp -a "$startdir/../../webui" "$pkgdir/usr/share/mfilm-darkroom/webui"
+  install -Dm755 "$startdir/../../webui_server.py" "$pkgdir/usr/share/mfilm-darkroom/webui_server.py"
 
   install -Dm644 "$startdir/mfilm-darkroom.desktop" \
     "$pkgdir/usr/share/applications/mfilm-darkroom.desktop"
@@ -37,8 +37,8 @@ package() {
     "$pkgdir/usr/share/applications/mfilm-darkrooms-nvidia.desktop"
   install -Dm644 "$startdir/mfilm-darkroom.png" \
     "$pkgdir/usr/share/icons/hicolor/256x256/apps/mfilm-darkroom.png"
-  install -Dm644 "$startdir/../README.md" \
+  install -Dm644 "$startdir/../../README.md" \
     "$pkgdir/usr/share/doc/mfilm-darkroom/README.md"
-  install -Dm644 "$startdir/../../LICENSE" \
+  install -Dm644 "$startdir/../../../LICENSE" \
     "$pkgdir/usr/share/licenses/mfilm-darkroom/LICENSE"
 }

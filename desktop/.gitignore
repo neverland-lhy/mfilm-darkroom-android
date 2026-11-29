@@ -1,4 +1,4 @@
 build*/
-pkg/*.pkg.tar.*
-pkg/src/
-pkg/pkg/
+packaging/linux/*.pkg.tar.*
+packaging/linux/src/
+packaging/linux/pkg/

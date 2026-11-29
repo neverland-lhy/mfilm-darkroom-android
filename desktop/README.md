@@ -86,7 +86,7 @@ SpektraLab's `film_format_mm`: 35 mm, 645 (56 mm), 6x7 (70 mm), or 4x5
 (127 mm). Bigger film makes the grain finer at the same print size; 35 mm is
 the default.
 
-The pacman package in `pkg/` installs:
+The pacman package in `packaging/linux/` installs:
 
 - `/usr/bin/mfilm-darkrooms` and `/usr/bin/mfilm-darkroom`
 - `/usr/share/mfilm-darkroom/webui` (the original web UI)
