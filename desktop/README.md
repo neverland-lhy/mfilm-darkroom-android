@@ -82,10 +82,10 @@ for the final print. The adapter now kills its engine child when the window
 closes, so a stopped develop cannot leave a 270%-CPU orphan behind.
 
 SpektraLab's automatic exposure is deliberately disabled for M-Film
-negatives: the camera's own exposure (including an in-camera -1 EV) is kept,
-and the drawer's Exposure control is an additional compensation on top. This
-avoids the spectral backend re-metering the frame and cancelling the camera's
-intent.
+negatives, and the engine is opened with `product_defaults: true` so print
+compensation does not cancel the camera's exposure either. The camera's own
+exposure (including an in-camera -1 EV) is kept, and the drawer's Exposure
+control is an additional compensation on top.
 
 The drawer's **Film format** control (and `--film-format <mm>` on the CLI) sets
 SpektraLab's `film_format_mm`: 35 mm, 645 (56 mm), 6x7 (70 mm), or 4x5
