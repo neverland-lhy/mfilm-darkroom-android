@@ -152,6 +152,8 @@ bool SpectralEngine::open(const QString &path, const QString &mfilmKey, const QS
     params.insert(QStringLiteral("film_stock"), m_filmStock);
     params.insert(QStringLiteral("print_stock"), m_paper);
     params.insert(QStringLiteral("scan_film"), m_slide);
+    params.insert(QStringLiteral("auto_exposure"), false);
+    params.insert(QStringLiteral("exposure_baseline_ev"), 0.0);
     params.insert(QStringLiteral("exposure_compensation_ev"), exposure);
     params.insert(QStringLiteral("film_format_mm"), qBound(4.0, m_filmFormat, 200.0));
     params.insert(QStringLiteral("grain_active"), grainPercent > 0);

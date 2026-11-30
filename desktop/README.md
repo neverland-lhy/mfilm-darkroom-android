@@ -81,6 +81,12 @@ and Half size is the middle ground. Use Half size while proofing, full size
 for the final print. The adapter now kills its engine child when the window
 closes, so a stopped develop cannot leave a 270%-CPU orphan behind.
 
+SpektraLab's automatic exposure is deliberately disabled for M-Film
+negatives: the camera's own exposure (including an in-camera -1 EV) is kept,
+and the drawer's Exposure control is an additional compensation on top. This
+avoids the spectral backend re-metering the frame and cancelling the camera's
+intent.
+
 The drawer's **Film format** control (and `--film-format <mm>` on the CLI) sets
 SpektraLab's `film_format_mm`: 35 mm, 645 (56 mm), 6x7 (70 mm), or 4x5
 (127 mm). Bigger film makes the grain finer at the same print size; 35 mm is
